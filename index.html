@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TSLA Predictor</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #080c0a;
+    --surface: #0d1410;
+    --surface2: #111a14;
+    --green: #00ff6a;
+    --green-dim: #00cc55;
+    --green-faint: rgba(0,255,106,0.06);
+    --green-border: rgba(0,255,106,0.15);
+    --text: #c8e6c9;
+    --text-dim: #5a7a60;
+    --red: #ff4444;
+    --mono: 'Share Tech Mono', monospace;
+    --sans: 'Rajdhani', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 20px;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,106,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,106,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Glow at top */
+  body::after {
+    content: '';
+    position: fixed;
+    top: -200px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 600px;
+    height: 400px;
+    background: radial-gradient(ellipse, rgba(0,255,106,0.08) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 680px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  header {
+    text-align: center;
+    margin-bottom: 48px;
+    animation: fadeDown 0.6s ease both;
+  }
+
+  .ticker {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--green);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    opacity: 0.7;
+  }
+
+  h1 {
+    font-size: 42px;
+    font-weight: 700;
+    letter-spacing: -1px;
+    line-height: 1;
+    color: #fff;
+  }
+
+  h1 span {
+    color: var(--green);
+  }
+
+  .subtitle {
+    margin-top: 10px;
+    font-size: 14px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    font-weight: 300;
+  }
+
+  /* Card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--green-border);
+    border-radius: 2px;
+    padding: 36px;
+    margin-bottom: 20px;
+    animation: fadeUp 0.6s ease both;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--green), transparent);
+    opacity: 0.4;
+  }
+
+  .card-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--green);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--green-border);
+  }
+
+  /* Grid inputs */
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .field label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .field input {
+    background: var(--bg);
+    border: 1px solid var(--green-border);
+    border-radius: 2px;
+    padding: 10px 14px;
+    color: var(--green);
+    font-family: var(--mono);
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    width: 100%;
+  }
+
+  .field input:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 2px rgba(0,255,106,0.08);
+  }
+
+  .field input::placeholder {
+    color: var(--text-dim);
+    opacity: 0.4;
+  }
+
+  /* Remove number arrows */
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+  /* Button */
+  .btn {
+    width: 100%;
+    margin-top: 28px;
+    padding: 16px;
+    background: transparent;
+    border: 1px solid var(--green);
+    color: var(--green);
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn:hover {
+    background: var(--green);
+    color: var(--bg);
+    box-shadow: 0 0 30px rgba(0,255,106,0.2);
+  }
+
+  .btn:active { transform: scale(0.99); }
+
+  .btn.loading {
+    pointer-events: none;
+    opacity: 0.6;
+  }
+
+  /* Result */
+  .result {
+    display: none;
+    animation: fadeUp 0.4s ease both;
+  }
+
+  .result.show { display: block; }
+
+  .result-inner {
+    background: var(--surface);
+    border: 1px solid var(--green-border);
+    border-radius: 2px;
+    padding: 36px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .result-inner::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--green), transparent);
+    opacity: 0.4;
+  }
+
+  .result-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+
+  .result-value {
+    font-size: 72px;
+    font-weight: 700;
+    letter-spacing: -2px;
+    line-height: 1;
+    transition: color 0.3s;
+  }
+
+  .result-value.up { color: var(--green); }
+  .result-value.down { color: var(--red); }
+
+  .result-arrow {
+    font-size: 32px;
+    margin-top: 8px;
+  }
+
+  .result-arrow.up { color: var(--green); }
+  .result-arrow.down { color: var(--red); }
+
+  .result-sub {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    margin-top: 16px;
+  }
+
+  /* Error */
+  .error {
+    display: none;
+    background: rgba(255,68,68,0.08);
+    border: 1px solid rgba(255,68,68,0.2);
+    border-radius: 2px;
+    padding: 16px 20px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--red);
+    letter-spacing: 1px;
+  }
+  .error.show { display: block; }
+
+  /* Footer */
+  footer {
+    margin-top: 40px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    text-align: center;
+    opacity: 0.5;
+    animation: fadeUp 0.8s ease both;
+  }
+
+  /* Animations */
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .loading-text { animation: pulse 1s ease infinite; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="ticker">● TSLA &nbsp;|&nbsp; NYSE &nbsp;|&nbsp; ML PREDICTOR</div>
+    <h1>Stock <span>Direction</span></h1>
+    <p class="subtitle">Enter today's market data — get tomorrow's prediction</p>
+  </header>
+
+  <div class="card">
+    <div class="card-label">Market Input</div>
+    <div class="grid">
+      <div class="field">
+        <label>Close</label>
+        <input type="number" id="close" placeholder="e.g. 248.50" step="any">
+      </div>
+      <div class="field">
+        <label>High</label>
+        <input type="number" id="high" placeholder="e.g. 252.00" step="any">
+      </div>
+      <div class="field">
+        <label>Low</label>
+        <input type="number" id="low" placeholder="e.g. 244.00" step="any">
+      </div>
+      <div class="field">
+        <label>Open</label>
+        <input type="number" id="open" placeholder="e.g. 246.00" step="any">
+      </div>
+      <div class="field">
+        <label>Volume</label>
+        <input type="number" id="volume" placeholder="e.g. 98000000" step="any">
+      </div>
+      <div class="field">
+        <label>MA 7-day</label>
+        <input type="number" id="ma7" placeholder="e.g. 245.00" step="any">
+      </div>
+      <div class="field">
+        <label>MA 30-day</label>
+        <input type="number" id="ma30" placeholder="e.g. 238.00" step="any">
+      </div>
+      <div class="field">
+        <label>Close Lag 1</label>
+        <input type="number" id="lag1" placeholder="Yesterday's close" step="any">
+      </div>
+    </div>
+    <div class="field" style="margin-top:16px">
+      <label>Close Lag 2</label>
+      <input type="number" id="lag2" placeholder="2 days ago close" step="any">
+    </div>
+
+    <button class="btn" id="predictBtn" onclick="predict()">
+      Run Prediction
+    </button>
+  </div>
+
+  <div class="error" id="error">
+    Connection failed. Make sure your API is running on port 8000.
+  </div>
+
+  <div class="result" id="result">
+    <div class="result-inner">
+      <div class="result-label">Tomorrow's Predicted Direction</div>
+      <div class="result-value" id="resultValue">—</div>
+      <div class="result-arrow" id="resultArrow">—</div>
+      <div class="result-sub" id="resultSub">TSLA &nbsp;/&nbsp; NEXT TRADING DAY</div>
+    </div>
+  </div>
+
+  <footer>TSLA Direction Predictor &nbsp;|&nbsp; ML Model &nbsp;|&nbsp; Logistic Regression</footer>
+
+</div>
+
+<script>
+async function predict() {
+  const btn = document.getElementById('predictBtn');
+  const resultDiv = document.getElementById('result');
+  const errorDiv = document.getElementById('error');
+  const resultValue = document.getElementById('resultValue');
+  const resultArrow = document.getElementById('resultArrow');
+
+  const fields = {
+    close: document.getElementById('close').value,
+    high: document.getElementById('high').value,
+    low: document.getElementById('low').value,
+    open: document.getElementById('open').value,
+    volume: document.getElementById('volume').value,
+    ma_7: document.getElementById('ma7').value,
+    ma_30: document.getElementById('ma30').value,
+    lag1: document.getElementById('lag1').value,
+    lag2: document.getElementById('lag2').value,
+  };
+
+  for (const [key, val] of Object.entries(fields)) {
+    if (!val) {
+      errorDiv.textContent = `Missing field: ${key.toUpperCase()}`;
+      errorDiv.classList.add('show');
+      resultDiv.classList.remove('show');
+      return;
+    }
+  }
+
+  errorDiv.classList.remove('show');
+  btn.classList.add('loading');
+  btn.innerHTML = '<span class="loading-text">Analyzing...</span>';
+
+  const params = new URLSearchParams(fields);
+
+  try {
+    const response = await fetch(`http://127.0.0.1:8000/predict?${params}`, {
+      method: 'POST'
+    });
+
+    const data = await response.json();
+    const isUp = data.prediction === 'UP';
+
+    resultValue.textContent = data.prediction;
+    resultValue.className = 'result-value ' + (isUp ? 'up' : 'down');
+    resultArrow.textContent = isUp ? '▲' : '▼';
+    resultArrow.className = 'result-arrow ' + (isUp ? 'up' : 'down');
+
+    resultDiv.classList.add('show');
+  } catch (e) {
+    errorDiv.textContent = 'Connection failed. Make sure your API is running on port 8000.';
+    errorDiv.classList.add('show');
+  }
+
+  btn.classList.remove('loading');
+  btn.innerHTML = 'Run Prediction';
+}
+</script>
+</body>
+</html>
