@@ -13,6 +13,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
     
+    
 )
 
 model = joblib.load('model.pkl')
